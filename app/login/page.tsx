@@ -1,17 +1,9 @@
 "use client";
-import { redirect } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const page = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
-  useEffect(() => {
-    if (typeof window == "undefined") {
-      sessionStorage.setItem("user_type", "admin");
-        redirect("/Home");
-    }
-  }, []);
 
   // Handle the login logic
   const handleLogin = (event: React.FormEvent) => {
@@ -20,16 +12,16 @@ const page = () => {
     if (email === "admin@ey.com" && password === "admin") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "admin");
-        window.location.href = "/admin";
+      window.location.href = "/admin";
     } else if (email === "doctor@ey.com" && password === "doctor") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "doctor");
-        window.location.href = "/";
+      window.location.href = "/doctor";
     } else if (email === "patient@ey.com" && password === "patient") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "patient");
-        window.location.href = "/patient";
-    } 
+      window.location.href = "/patient";
+    }
   };
   return (
     <div className="flex items-center justify-center h-screen bg-gray-100">
