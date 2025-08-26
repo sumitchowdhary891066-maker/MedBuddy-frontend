@@ -141,55 +141,8 @@ const ChatApp = () => {
         darkMode ? "bg-gray-800 text-gray-100" : "bg-gray-100 text-gray-900"
       } h-screen flex font-sans`}
     >
-      {/* Left Sidebar */}
-      <div className="w-64 bg-gray-900 h-screen flex flex-col py-4 px-2 shadow-lg space-y-4">
-        {/* Theme Toggle */}
-        <div className="flex justify-center mb-4">
-          <button
-            onClick={toggleTheme}
-            className="text-xl p-2 rounded hover:bg-gray-500/30"
-            title="Toggle Dark/Light Mode"
-          >
-            {darkMode ? <AiOutlineSun /> : <AiOutlineMoon />}
-          </button>
-        </div>
-
-        {/* Navigation Buttons */}
-        <button
-          onClick={() => router.push("/Home")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-            pathname === "/Home"
-              ? "bg-blue-600 text-white shadow-inner"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white"
-          }`}
-        >
-          <AiOutlineHome /> Home
-        </button>
-        <button
-          onClick={() => router.push("/Chat")}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-            pathname === "/Chat"
-              ? "bg-blue-600 text-white shadow-inner"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white"
-          }`}
-        >
-          <AiOutlineMessage /> Chat
-        </button>
-      </div>
       {/* Chat Content */}
       <div className="flex-1 flex flex-col">
-        {/* Breadcrumb */}
-        <div className="flex items-center space-x-2 text-sm px-6 py-2 text-gray-400">
-          <button
-            onClick={() => router.push("/Home")}
-            className="flex items-center gap-1 hover:underline"
-          >
-            <AiOutlineHome /> Home
-          </button>
-          <span>{">"}</span>
-          <span>Chat</span>
-        </div>
-        {/* Messages */}
         <div className="mt-8 pt-4 flex-1 overflow-auto px-6 py-4 space-y-4">
           {[WelcomeMessage, ...messagesGroups].map((group, gIndex) => (
             <div key={gIndex} className="flex flex-col gap-3">

@@ -8,7 +8,7 @@ import {
   FaPaperclip,
   FaProjectDiagram,
 } from "react-icons/fa";
-import { navBarDetails } from "../Data/NavBarDetails";
+import { navBarDetails } from "../../Data/NavBarDetails";
 import Link from "next/link";
 
 const HomePage = () => {

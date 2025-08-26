@@ -12,17 +12,19 @@ const page = () => {
     if (email === "admin@ey.com" && password === "admin") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "admin");
-      window.location.href = "/admin";
+      window.location.href = "/home";
     } else if (email === "doctor@ey.com" && password === "doctor") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "doctor");
       sessionStorage.setItem("role_access", "1");
-      window.location.href = "/doctor";
+      window.location.href = "/home";
     } else if (email === "patient@ey.com" && password === "patient") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "patient");
       sessionStorage.setItem("role_access", "0");
-      window.location.href = "/patient";
+      window.location.href = "/home";
+    } else {
+      alert("Please provide valid login details");
     }
   };
   return (
@@ -39,9 +41,10 @@ const page = () => {
 
         {/* Right Side: Login Form */}
         <div className="w-1/2 p-8 flex flex-col justify-center items-center">
+        <div className="text-4xl font-bold text-gray-800 pb-10">Welcome to MedBuddy</div>
           <div className="w-[70%]">
             {/* Title and Subtitle */}
-            <h2 className="text-3xl font-bold text-left py-2">LOGIN</h2>
+            {/* <h2 className="text-3xl font-bold text-left py-2">LOGIN</h2> */}
             {/* <p className="text-gray-600 text-left mt-4">
               Revolutionizing Life Sciences with AI
             </p> */}
