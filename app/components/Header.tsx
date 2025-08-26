@@ -20,6 +20,7 @@ const Header = () => {
           alt="IQVIA Logo"
           width={200}
           height={100}
+          onClick={() => (window.location.href = "/home")}
         />
       </div>
 
@@ -50,6 +51,12 @@ const Header = () => {
           {userType === "doctor" && <h1>Welcome, Doctor</h1>}
           {userType === "admin" && <h1>Welcome, Admin</h1>}
         </span>
+        <button
+          className="bg-gray-100 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded transition-colors duration-300 cursor-pointer"
+          onClick={() => (window.location.href = "/login")}
+        >
+          Logout
+        </button>
       </div>
     </header>
   );
