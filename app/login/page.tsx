@@ -16,10 +16,12 @@ const page = () => {
     } else if (email === "doctor@ey.com" && password === "doctor") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "doctor");
+      sessionStorage.setItem("role_access", "1");
       window.location.href = "/doctor";
     } else if (email === "patient@ey.com" && password === "patient") {
       sessionStorage.setItem("isAuthenticated", "true");
       sessionStorage.setItem("user_type", "patient");
+      sessionStorage.setItem("role_access", "0");
       window.location.href = "/patient";
     }
   };
