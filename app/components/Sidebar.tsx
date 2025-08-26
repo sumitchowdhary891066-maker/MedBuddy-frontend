@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FaHeadset, FaCog } from "react-icons/fa";
 import { navBarDetails } from "../Data/NavBarDetails";
+import Image from "next/image";
 
 // Props
 interface SidebarProps {
@@ -77,7 +78,9 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                     {/* Main Option */}
                     <div
                       className={`flex items-center px-2 py-1 rounded-md cursor-pointer ${
-                        isActive ? "bg-gray-300 text-blue-600 font-bold" : "hover:bg-gray-100"
+                        isActive
+                          ? "bg-gray-300 text-blue-600 font-bold"
+                          : "hover:bg-gray-100"
                       }`}
                     >
                       {option.subOptions && option.subOptions.length > 0 ? (
@@ -85,35 +88,48 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                           onClick={() => toggleSubMenu(option.id)}
                           className="flex items-center w-full"
                         >
-                          <img
+                          <Image
                             src={option.iconLink}
                             alt={option.title}
-                            className={`mr-2 w-5 h-5 transition-all ${isActive ? "bluescale" : "grayscale"}`}
+                            width={20}
+                            height={20}
+                            className={`mr-2 transition-all ${
+                              isActive ? "bluescale" : "grayscale"
+                            }`}
                           />
                           <span>{option.title}</span>
                         </div>
                       ) : option.navigationUrl ? (
-                        <Link href={option.navigationUrl} className="flex items-center w-full">
-                          <img
+                        <Link
+                          href={option.navigationUrl}
+                          className="flex items-center w-full"
+                        >
+                          <Image
                             src={option.iconLink}
                             alt={option.title}
-                            className={`mr-2 w-5 h-5 transition-all ${isActive ? "bluescale" : "grayscale"}`}
+                            width={20}
+                            height={20}
+                            className={`mr-2 transition-all ${
+                              isActive ? "bluescale" : "grayscale"
+                            }`}
                           />
                           <span>{option.title}</span>
                         </Link>
                       ) : (
                         <div className="flex items-center w-full">
-                          <img
+                          <Image
                             src={option.iconLink}
                             alt={option.title}
-                            className={`mr-2 w-5 h-5 transition-all grayscale`}
+                            width={20}
+                            height={20}
+                            className="mr-2 transition-all grayscale"
                           />
                           <span>{option.title}</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Sub-options */}
+                    {/* Sub-options (still commented out but also fixed) */}
                     {/* {option.subOptions && option.subOptions.length > 0 && isExpanded && (
                       <ul className="ml-6 mt-2 space-y-2">
                         {option.subOptions.map((subOption: SubOption) => {
@@ -134,10 +150,12 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                                   rel="noopener noreferrer"
                                   className="flex items-center w-full"
                                 >
-                                  <img
+                                  <Image
                                     src={subOption.iconLink}
                                     alt={subOption.title}
-                                    className={`mr-2 w-4 h-4 transition-all ${
+                                    width={16}
+                                    height={16}
+                                    className={`mr-2 transition-all ${
                                       isSubActive ? "bluescale" : "grayscale"
                                     }`}
                                   />
@@ -150,10 +168,12 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                                   }
                                   className="flex items-center w-full"
                                 >
-                                  <img
+                                  <Image
                                     src={subOption.iconLink}
                                     alt={subOption.title}
-                                    className={`mr-2 w-4 h-4 transition-all ${
+                                    width={16}
+                                    height={16}
+                                    className={`mr-2 transition-all ${
                                       isSubActive ? "bluescale" : "grayscale"
                                     }`}
                                   />
