@@ -3,10 +3,10 @@ import Header from "../components/Header";
 const page = () => {
   return (
     <div>
-      <h1>Doctor dashboard</h1>
       <div>
         <Header />
       </div>
+      <h1 className="pt-18">Doctor dashboard</h1>
     </div>
   );
 };

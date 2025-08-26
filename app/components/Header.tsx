@@ -12,7 +12,7 @@ const Header = () => {
   }, []);
 
   return (
-    <header className="bg-gradient-to-r from-[#10174D] to-[#044376] flex justify-between items-center px-2 py-2 fixed top-0 left-0 w-full z-50">
+    <header className="bg-indigo-900 flex justify-between items-center px-2 py-2 fixed top-0 left-0 w-full z-50">
       {/* Logo */}
       <div className="flex items-center">
         <Image

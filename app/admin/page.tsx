@@ -4,10 +4,10 @@ import Header from "../components/Header";
 export default function PatientPage() {
   return (
     <div>
-      <h1>Admin Dashboard</h1>
       <div>
         <Header />
       </div>
+      <h1 className="pt-18">Admin Dashboard</h1>
     </div>
   );
 }
