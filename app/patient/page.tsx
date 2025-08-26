@@ -1,4 +1,5 @@
 import Header from "../components/Header";
+import HomePage from "../components/HomePage";
 
 // src/app/provider/page.tsx
 export default function PatientPage() {
@@ -7,7 +8,9 @@ export default function PatientPage() {
       <div>
         <Header />
       </div>
-      <h1 className="pt-18">Patient Dashboard</h1>
+       <div className="pt-18">
+        <HomePage />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import Header from "../components/Header";
+import HomePage from "../components/HomePage";
 
 const page = () => {
   return (
@@ -6,7 +7,9 @@ const page = () => {
       <div>
         <Header />
       </div>
-      <h1 className="pt-18">Doctor dashboard</h1>
+      <div className="pt-18">
+        <HomePage />
+      </div>
     </div>
   );
 };
