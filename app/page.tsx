@@ -1,14 +1,7 @@
-"use client";
+// app/page.tsx
+import { redirect } from 'next/navigation';
 
-export default function Home() {
-  return (
-    <div>
-      <h1
-        className="text-center text-5xl font-bold text-gray-800 mt-3 cursor-pointer"
-        onClick={() => (window.location.href = "/login")}
-      >
-        Welcome to MedBuddy
-      </h1>
-    </div>
-  );
+export default function Page() {
+  redirect('/login');
+  return null; 
 }
