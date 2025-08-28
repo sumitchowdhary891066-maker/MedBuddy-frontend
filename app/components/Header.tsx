@@ -16,8 +16,8 @@ const Header = () => {
       {/* Logo */}
       <div className="flex items-center">
         <Image
-          src="/IQVIA_Logo.png"
-          alt="IQVIA Logo"
+          src="/medBuddy.png"
+          alt="Medbuddy_Logo"
           width={200}
           height={100}
           onClick={() => (window.location.href = "/home")}

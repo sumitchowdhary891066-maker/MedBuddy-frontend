@@ -61,14 +61,18 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 
   return (
     <div
-      className={`flex flex-col fixed top-16 left-0 h-screen w-64 z-40 bg-white overflow-y-auto ${className || ""}`}
+      className={`flex flex-col fixed top-16 left-0 h-screen w-64 z-40 bg-white overflow-y-auto ${
+        className || ""
+      }`}
     >
       {/* Navigation Items */}
       <div className="p-8 flex-grow">
         <ul className="space-y-4">
           {user_type &&
             navBarDetails
-              .filter((option: NavOption) => option.usertype.includes(user_type))
+              .filter((option: NavOption) =>
+                option.usertype.includes(user_type)
+              )
               .map((option: NavOption) => {
                 const isActive = pathname === option.navigationUrl;
                 const isExpanded = expandedMenu === option.id;
@@ -128,8 +132,6 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                         </div>
                       )}
                     </div>
-
-                   
                   </li>
                 );
               })}
