@@ -23,7 +23,8 @@ export const navBarDetails = [
     usertype: ["admin", "doctor", "patient"],
     iconLink: "/Images/sidebar/settings.svg",
     title: "Manage Agents",
-    navigationUrl: "/details",
+    // navigationUrl: "/details",
+    navigationUrl: "/ManageAgentsDetails",
     description: `Configure and monitor all
   AI agents with
   centralized tools.`,
@@ -34,7 +35,7 @@ export const navBarDetails = [
     usertype: ["admin", "doctor", "patient"],
     iconLink: "/Images/sidebar/book.svg",
     title: "Knowledge",
-    navigationUrl: "/details",
+    navigationUrl: "/KnowledgeDetails",
     description: "Manage knowledge with advanced graph exploration.",
     homePageIcon: "/Images/sidebar/settings.svg",
   },
@@ -43,7 +44,7 @@ export const navBarDetails = [
     usertype: ["admin", "doctor", "patient"],
     iconLink: "/Images/sidebar/network-left.svg",
     title: "Agent Requests",
-    navigationUrl: "/details",
+    navigationUrl: "/AgentRequests",
     description: "Manage organizational requests for new AI agents.",
     homePageIcon: "/Images/sidebar/settings.svg",
   },
