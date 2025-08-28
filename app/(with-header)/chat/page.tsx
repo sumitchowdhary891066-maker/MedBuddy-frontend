@@ -23,6 +23,11 @@ export default function ChatApp() {
   const { transcript, resetTranscript } = useSpeechRecognition();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
+  const avatarMap = {
+  doctor: "https://i.pravatar.cc/40?img=12",   // doctor image
+  patient: "https://i.pravatar.cc/40?img=32"   // patient image
+};
+
   // Scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,6 +39,15 @@ export default function ChatApp() {
       setInput((prev) => `${prev} ${transcript}`.trim());
     }
   }, [transcript]);
+
+  // check the user type
+  useEffect(() => {
+  const storedUserType = sessionStorage.getItem("user_type");
+  if (storedUserType === "doctor" || storedUserType === "patient") {
+    setUsername(storedUserType);
+    setJoined(true);
+  }
+}, []);
 
   // Connect WebSocket
   useEffect(() => {
@@ -78,33 +92,7 @@ export default function ChatApp() {
     }
   };
 
-  if (!joined) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <h1 className="text-2xl font-semibold mb-4">Join Chat as</h1>
-        <div className="flex gap-4">
-          <button
-            onClick={() => {
-              setUsername("doctor");
-              setJoined(true);
-            }}
-            className="px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600"
-          >
-            Doctor
-          </button>
-          <button
-            onClick={() => {
-              setUsername("patient");
-              setJoined(true);
-            }}
-            className="px-6 py-3 bg-green-500 text-white rounded hover:bg-green-600"
-          >
-            Patient
-          </button>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
@@ -112,7 +100,7 @@ export default function ChatApp() {
       <div className="flex justify-between items-center p-4 bg-white shadow border-b">
         <h1 className="text-lg font-semibold text-gray-800">MedBuddy</h1>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">{username}</span>
+          {/* <span className="text-sm text-gray-600">{username}</span> */}
           <span className={`px-2 py-1 text-xs rounded-full ${username === "doctor" ? "bg-purple-100 text-purple-600" : "bg-blue-100 text-blue-600"}`}>
             {username.charAt(0).toUpperCase() + username.slice(1)}
           </span>
@@ -138,24 +126,55 @@ export default function ChatApp() {
           <span className="text-xs text-gray-500 px-3 py-1 bg-gray-200 rounded-full">8/27/2025</span>
         </div>
 
-        <AnimatePresence>
-          {messages.map((msg) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className={`max-w-[75%] p-3 rounded-2xl shadow-sm text-sm ${
-                msg.sender === username
-                  ? "ml-auto bg-blue-500 text-white"
-                  : "mr-auto bg-gray-100 text-gray-800"
-              }`}
-            >
-              {msg.text}
-            </motion.div>
-          ))}
-        </AnimatePresence>
+      <AnimatePresence>
+  {messages.map((msg) => {
+    const isSelf = msg.sender === username;
+    const senderLabel = msg.sender.charAt(0).toUpperCase() + msg.sender.slice(1);
+
+    return (
+      <motion.div
+        key={msg.id}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+        className={`flex items-start gap-2 ${isSelf ? "justify-end" : "justify-start"}`}
+      >
+        {!isSelf && (
+          <img
+            src={avatarMap[msg.sender as "doctor" | "patient"]}
+            alt={`${msg.sender} avatar`}
+            className="w-8 h-8 rounded-full"
+          />
+        )}
+
+        <div
+          className={`max-w-[75%] p-3 rounded-2xl shadow-sm text-sm relative ${
+            isSelf
+              ? "bg-blue-500 text-white ml-auto"
+              : "bg-gray-100 text-gray-800 mr-auto"
+          }`}
+        >
+          {!isSelf && (
+            <div className="absolute -top-5 left-0 text-xs text-gray-500 font-medium">
+              {senderLabel}
+            </div>
+          )}
+          {msg.text}
+        </div>
+
+        {isSelf && (
+          <img
+            src={avatarMap[msg.sender as "doctor" | "patient"]}
+            alt={`${msg.sender} avatar`}
+            className="w-8 h-8 rounded-full"
+          />
+        )}
+      </motion.div>
+    );
+  })}
+</AnimatePresence>
+
         <div ref={messagesEndRef} />
       </div>
 
