@@ -48,6 +48,17 @@ export const navBarDetails = [
     description: "Manage organizational requests for new AI agents.",
     homePageIcon: "/Images/sidebar/settings.svg",
   },
+
+  {
+  id: 7,
+  usertype: ["admin"],   // ✅ only admin can see
+  iconLink: "/Images/sidebar/settings.svg",
+  title: "Admin Settings",
+  navigationUrl: "/admin/settings",
+  description: "Change logo and other admin settings.",
+  homePageIcon: "/Images/sidebar/settings.svg",
+},
+
   // {
   //   id: 12,
   //   usertype: ["user"],
