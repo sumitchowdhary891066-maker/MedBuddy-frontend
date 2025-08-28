@@ -173,7 +173,7 @@ export default function ChatApp() {
       </motion.div>
     );
   })}
-</AnimatePresence>
+     </AnimatePresence>
 
         <div ref={messagesEndRef} />
       </div>

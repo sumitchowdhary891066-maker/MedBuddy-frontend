@@ -129,62 +129,7 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                       )}
                     </div>
 
-                    {/* Sub-options (still commented out but also fixed) */}
-                    {/* {option.subOptions && option.subOptions.length > 0 && isExpanded && (
-                      <ul className="ml-6 mt-2 space-y-2">
-                        {option.subOptions.map((subOption: SubOption) => {
-                          const isSubActive = pathname === subOption.navigationUrl;
-                          return (
-                            <li
-                              key={subOption.id}
-                              className={`flex items-center px-2 py-1 rounded-md cursor-pointer ${
-                                isSubActive
-                                  ? "bg-gray-200 text-blue-500 font-semibold"
-                                  : "hover:bg-gray-100"
-                              }`}
-                            >
-                              {subOption.newWindow ? (
-                                <a
-                                  href={subOption.navigationUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex items-center w-full"
-                                >
-                                  <Image
-                                    src={subOption.iconLink}
-                                    alt={subOption.title}
-                                    width={16}
-                                    height={16}
-                                    className={`mr-2 transition-all ${
-                                      isSubActive ? "bluescale" : "grayscale"
-                                    }`}
-                                  />
-                                  <span>{subOption.title}</span>
-                                </a>
-                              ) : (
-                                <div
-                                  onClick={() =>
-                                    handleSubMenuClick(subOption.navigationUrl)
-                                  }
-                                  className="flex items-center w-full"
-                                >
-                                  <Image
-                                    src={subOption.iconLink}
-                                    alt={subOption.title}
-                                    width={16}
-                                    height={16}
-                                    className={`mr-2 transition-all ${
-                                      isSubActive ? "bluescale" : "grayscale"
-                                    }`}
-                                  />
-                                  <span>{subOption.title}</span>
-                                </div>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )} */}
+                   
                   </li>
                 );
               })}
