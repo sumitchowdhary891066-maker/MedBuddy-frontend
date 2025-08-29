@@ -1,8 +1,9 @@
 "use client";
-
-import { useState, useEffect, useRef, MutableRefObject } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Mic, Send, Square } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
+
 // Type for a message
 interface Message {
   id: number;
@@ -10,16 +11,16 @@ interface Message {
   text: string;
 }
 
-export default function ChatApp({ role = "doctor" }) {
+export default function ChatApp() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>("");
   const [autoSimplify, setAutoSimplify] = useState<boolean>(true);
-  const [username, setUsername] = useState<"doctor" | "patient" | "">("");
   const [listening, setListening] = useState<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [interim, setInterim] = useState("");
   const audioWsRef = useRef<WebSocket | null>(null);
   const chatWsRef = useRef<WebSocket | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const workRef = useRef<{
     audioCtx: AudioContext | null;
     source: MediaStreamAudioSourceNode | null;
@@ -32,6 +33,12 @@ export default function ChatApp({ role = "doctor" }) {
     wsReady: false,
   });
 
+  useEffect(() => {
+    const storedRole: string | null = sessionStorage.getItem("user_type");
+    setRole(storedRole);
+  }, []);
+
+  console.log("Role", role);
   const avatarMap = {
     doctor: "https://i.pravatar.cc/40?img=12", // doctor image
     patient: "https://i.pravatar.cc/40?img=32", // patient image
@@ -44,16 +51,18 @@ export default function ChatApp({ role = "doctor" }) {
       .then(setMessages)
       .catch(console.error);
 
-    const chatWs = new WebSocket(`${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/chat`);
+    const chatWs = new WebSocket(
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/chat`
+    );
     chatWs.onmessage = (evt) => {
-    const data = JSON.parse(evt.data);
-    if (data.type === "final_message") {
-    setMessages((prev) => {
-      // Avoid duplicates
-      if (prev.some((m) => m.id === data.id)) return prev;
-      return [...prev, data];
-    });
-  }
+      const data = JSON.parse(evt.data);
+      if (data.type === "final_message") {
+        setMessages((prev) => {
+          // Avoid duplicates
+          if (prev.some((m) => m.id === data.id)) return prev;
+          return [...prev, data];
+        });
+      }
     };
     chatWsRef.current = chatWs;
 
@@ -67,14 +76,13 @@ export default function ChatApp({ role = "doctor" }) {
   // Initialize Audio WS for given role
   useEffect(() => {
     if (!listening) return;
-
-    const audioWs = new WebSocket(`${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/audio?role=${role}`);
+    const audioWs = new WebSocket(
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/audio?role=${role}`
+    );
     audioWs.binaryType = "arraybuffer";
-
     audioWs.onopen = () => {
       workRef.current.wsReady = true;
     };
-
     audioWs.onmessage = (evt) => {
       const data = JSON.parse(evt.data);
       if (data.type === "transcript") {
@@ -90,13 +98,10 @@ export default function ChatApp({ role = "doctor" }) {
         }
       }
     };
-
     audioWs.onclose = () => {
       workRef.current.wsReady = false;
     };
-
     audioWsRef.current = audioWs;
-
     return () => {
       try {
         audioWs.close();
@@ -107,8 +112,10 @@ export default function ChatApp({ role = "doctor" }) {
   async function startMic() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const AudioContextClass =
-        (window as any).AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass: typeof AudioContext =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
       const audioCtx = new AudioContextClass({ sampleRate: 48000 });
       await audioCtx.audioWorklet.addModule("/pcm-processor.js");
       const processor = new AudioWorkletNode(audioCtx, "pcm-processor");
@@ -161,38 +168,37 @@ export default function ChatApp({ role = "doctor" }) {
     }
   }
   async function sendMessage() {
-  if (!input.trim()) return;
+    if (!input.trim()) return;
 
-  if (role === "patient") {
-    // Directly add patient message
-    const newMsg = { id: Date.now(), role, text: input };
-    setMessages((prev) => [...prev, newMsg]);
+    if (role === "patient") {
+      // Directly add patient message
+      const newMsg = { id: Date.now(), role, text: input };
+      // setMessages((prev) => [...prev, newMsg]);
 
-    // still notify backend (optional, for WS sync)
-    await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newMsg),
-    });
-  } else if (role === "doctor") {
-    // Send to backend for modification
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, text: input }),
-    });
-    const msg = await res.json();
+      // still notify backend (optional, for WS sync)
+      await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newMsg),
+      });
+    } else if (role === "doctor") {
+      // Send to backend for modification
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role, text: input }),
+      });
+      const msg = await res.json();
+      console.log("msg", msg);
+      // Only after response, update UI
+      // setMessages((prev) => [...prev, msg]);
+    }
 
-    // Only after response, update UI
-    // setMessages((prev) => [...prev, msg]);
+    setInput("");
+    setInterim("");
   }
 
-  setInput("");
-  setInterim("");
-}
-
-
-  console.log("message ",messages)
+  console.log("message ", messages);
   // Downsample + convert utilities
   function downsampleBuffer(
     buffer: Float32Array,
@@ -229,17 +235,13 @@ export default function ChatApp({ role = "doctor" }) {
     const view = new DataView(buffer);
     let offset = 0;
     for (let i = 0; i < float32Array.length; i++, offset += 2) {
-      let s = Math.max(-1, Math.min(1, float32Array[i]));
+      const s = Math.max(-1, Math.min(1, float32Array[i]));
       view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
     }
     return new Uint8Array(buffer);
   }
   return (
- <div className="flex flex-col h-screen bg-gray-50">
-      {/* HEADER */}
-
-
-      {/* CONTROLS BAR */}
+    <div className="flex flex-col h-screen bg-gray-50">
       <div className="flex justify-end gap-3 p-3 bg-gray-100 border-b text-sm">
         <button className="px-3 py-1 rounded-lg bg-blue-500 text-white text-xs hover:bg-blue-600">
           Generate Summary
@@ -258,8 +260,6 @@ export default function ChatApp({ role = "doctor" }) {
 
       {/* CHAT ROOM */}
       <div className="flex-1 max-h-[70%] overflow-y-auto p-4 space-y-4">
-        
-
         <AnimatePresence>
           {messages.map((msg, index) => {
             const isSelf = msg.role === role;
@@ -278,9 +278,11 @@ export default function ChatApp({ role = "doctor" }) {
                 }`}
               >
                 {!isSelf && (
-                  <img
+                  <Image
                     src={avatarMap[msg.role as "doctor" | "patient"]}
                     alt={`${msg.role} avatar`}
+                    width={10}
+                    height={10}
                     className="w-8 h-8 rounded-full"
                   />
                 )}
@@ -301,9 +303,11 @@ export default function ChatApp({ role = "doctor" }) {
                 </div>
 
                 {isSelf && (
-                  <img
+                  <Image
                     src={avatarMap[msg.role as "doctor" | "patient"]}
                     alt={`${msg.role} avatar`}
+                    width={10}
+                    height={10}
                     className="w-8 h-8 rounded-full"
                   />
                 )}
@@ -359,5 +363,5 @@ export default function ChatApp({ role = "doctor" }) {
         </div>
       </div>
     </div>
- );
+  );
 }
