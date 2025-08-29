@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import { Mic, Send, Square } from "lucide-react";
+import { Mic, Send, Square, Loader2, CheckCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 
@@ -21,6 +21,16 @@ export default function ChatApp() {
   const audioWsRef = useRef<WebSocket | null>(null);
   const chatWsRef = useRef<WebSocket | null>(null);
   const [role, setRole] = useState<string | null>(null);
+  const [showSummaryModal, setShowSummaryModal] = useState(false);
+  const [summary, setSummary] = useState<string>(
+    "Patient John Doe consulted for chest pain.\n\nDiagnosis: Possible gastritis, ECG normal.\nPrescription: Antacids, dietary changes, follow-up in 2 weeks."
+  );
+  const [loadingSummary, setLoadingSummary] = useState<boolean>(false);
+  const [approving, setApproving] = useState<boolean>(false);
+  const [email, setEmail] = useState<string>("");
+  const [sending, setSending] = useState<boolean>(false);
+  const [success, setSuccess] = useState<boolean>(false);
+
   const workRef = useRef<{
     audioCtx: AudioContext | null;
     source: MediaStreamAudioSourceNode | null;
@@ -38,13 +48,12 @@ export default function ChatApp() {
     setRole(storedRole);
   }, []);
 
-  console.log("Role", role);
   const avatarMap = {
-    doctor: "https://i.pravatar.cc/40?img=12", // doctor image
-    patient: "https://i.pravatar.cc/40?img=32", // patient image
+    doctor: "https://i.pravatar.cc/40?img=12",
+    patient: "https://i.pravatar.cc/40?img=32",
   };
 
-  // Load existing messages and setup chat WS
+  // Fetch messages + setup WS
   useEffect(() => {
     fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/messages`)
       .then((r) => r.json())
@@ -58,7 +67,6 @@ export default function ChatApp() {
       const data = JSON.parse(evt.data);
       if (data.type === "final_message") {
         setMessages((prev) => {
-          // Avoid duplicates
           if (prev.some((m) => m.id === data.id)) return prev;
           return [...prev, data];
         });
@@ -73,7 +81,8 @@ export default function ChatApp() {
       stopMic();
     };
   }, []);
-  // Initialize Audio WS for given role
+
+  // AUDIO WS
   useEffect(() => {
     if (!listening) return;
     const audioWs = new WebSocket(
@@ -91,7 +100,6 @@ export default function ChatApp() {
         } else if (data.mode === "final") {
           setInterim("");
           setInput((prev) => {
-            // Avoid duplicate: only append if not already ending with this text
             if (prev.endsWith(data.text)) return prev;
             return prev ? prev + " " + data.text : data.text;
           });
@@ -108,7 +116,8 @@ export default function ChatApp() {
       } catch {}
     };
   }, [role, listening]);
-  // Start microphone
+
+  // MIC HANDLING
   async function startMic() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -161,45 +170,34 @@ export default function ChatApp() {
   }
 
   function toggleMic() {
-    if (listening) {
-      stopMic();
-    } else {
-      startMic();
-    }
+    if (listening) stopMic();
+    else startMic();
   }
+
   async function sendMessage() {
     if (!input.trim()) return;
 
     if (role === "patient") {
-      // Directly add patient message
       const newMsg = { id: Date.now(), role, text: input };
-      // setMessages((prev) => [...prev, newMsg]);
-
-      // still notify backend (optional, for WS sync)
       await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newMsg),
       });
     } else if (role === "doctor") {
-      // Send to backend for modification
       const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role, text: input }),
       });
-      const msg = await res.json();
-      console.log("msg", msg);
-      // Only after response, update UI
-      // setMessages((prev) => [...prev, msg]);
+      await res.json();
     }
 
     setInput("");
     setInterim("");
   }
 
-  console.log("message ", messages);
-  // Downsample + convert utilities
+  // Utils
   function downsampleBuffer(
     buffer: Float32Array,
     sampleRate: number,
@@ -240,10 +238,67 @@ export default function ChatApp() {
     }
     return new Uint8Array(buffer);
   }
+
+  // ---- SUMMARY FLOW ----
+  async function handleGenerateSummary() {
+    setShowSummaryModal(true);
+    setLoadingSummary(true);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/generate-summary`
+      );
+      const data = await res.json();
+      setSummary(
+        data.summary ||
+          "Patient John Doe consulted for chest pain.\n\nDiagnosis: Possible gastritis, ECG normal.\nPrescription: Antacids, dietary changes, follow-up in 2 weeks."
+      );
+    } catch {
+      setSummary("Failed to fetch summary.");
+    } finally {
+      setLoadingSummary(false);
+    }
+  }
+
+  async function handleApprove() {
+    alert("Waiting for API's")
+    // setApproving(true);
+    // setTimeout(() => {
+    //   setApproving(false);
+    // }, 1500);
+  }
+
+  async function handleSendEmail() {
+    if (!email.trim()) return;
+    setSending(true);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/send-email`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, summary }),
+        }
+      );
+      if (res.ok) {
+        setSuccess(true);
+        setTimeout(() => {
+          setShowSummaryModal(false);
+          setSuccess(false);
+          setEmail("");
+        }, 2000);
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <div className="flex flex-col h-screen bg-gray-50">
       <div className="flex justify-end gap-3 p-3 bg-gray-100 border-b text-sm">
-        <button className="px-3 py-1 rounded-lg bg-blue-500 text-white text-xs hover:bg-blue-600">
+        <button
+          onClick={handleGenerateSummary}
+          className="px-3 py-1 rounded-lg bg-blue-500 text-white text-xs hover:bg-blue-600"
+        >
           Generate Summary
         </button>
         <button
@@ -283,6 +338,7 @@ export default function ChatApp() {
                     alt={`${msg.role} avatar`}
                     width={10}
                     height={10}
+                    unoptimized
                     className="w-8 h-8 rounded-full"
                   />
                 )}
@@ -308,6 +364,7 @@ export default function ChatApp() {
                     alt={`${msg.role} avatar`}
                     width={10}
                     height={10}
+                    unoptimized
                     className="w-8 h-8 rounded-full"
                   />
                 )}
@@ -318,6 +375,94 @@ export default function ChatApp() {
 
         <div ref={messagesEndRef} />
       </div>
+      {/* ====== MODAL ====== */}
+      <AnimatePresence>
+        {showSummaryModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0  bg-opacity-40 flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.8 }}
+              className="relative bg-white p-6 rounded-2xl shadow-lg w-96"
+            >
+             
+              <h2 className="text-lg font-semibold mb-3">Generated Summary</h2>
+            
+             <button
+           
+                onClick={() => setShowSummaryModal(false)}
+                className="absolute top-3 right-3 text-gray-500 cursor-pointer hover:text-gray-600"
+              >
+                ✕
+              </button>  {loadingSummary ? (
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="animate-spin w-6 h-6 text-blue-500" />
+                </div>
+              ) : (
+                <p className="text-sm text-gray-700 mb-4">
+                  {!loadingSummary && (
+                    <textarea
+                      value={summary}
+                      onChange={(e) => setSummary(e.target.value)}
+                      className="w-full p-2 border rounded-lg text-sm h-40 resize-none focus:outline-none focus:ring focus:ring-blue-300 mb-4"
+                    />
+                  )}
+                </p>
+              )}
+
+              {!approving && !email && !success && (
+                <button
+                  onClick={handleApprove}
+                  className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white"
+                >
+                  {approving ? "Approving..." : "Approve"}
+                </button>
+              )}
+
+              {approving && (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="animate-spin w-6 h-6 text-green-500" />
+                </div>
+              )}
+
+              {!approving && !success && email !== "" && (
+                <div className="space-y-2">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter patient email"
+                    className="w-full p-2 border rounded-lg text-sm"
+                  />
+                  <button
+                    onClick={handleSendEmail}
+                    disabled={sending}
+                    className="w-full py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white flex justify-center items-center"
+                  >
+                    {sending ? (
+                      <Loader2 className="animate-spin w-5 h-5" />
+                    ) : (
+                      "Send Email"
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {success && (
+                <div className="flex flex-col items-center justify-center py-4 text-green-600">
+                  <CheckCircle className="w-10 h-10 mb-2" />
+                  <p>Email sent to {email}</p>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* INPUT AREA */}
       <div className="p-3 bg-white border-t shadow">
