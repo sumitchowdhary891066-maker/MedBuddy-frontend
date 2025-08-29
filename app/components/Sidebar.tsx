@@ -83,7 +83,7 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
                     <div
                       className={`flex items-center px-2 py-1 rounded-md cursor-pointer ${
                         isActive
-                          ? "bg-gray-300 text-blue-600 font-bold"
+                          ? "bg-gray-300 text-indigo-900 font-bold"
                           : "hover:bg-gray-100"
                       }`}
                     >
