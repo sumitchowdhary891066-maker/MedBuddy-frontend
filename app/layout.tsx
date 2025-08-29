@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import LayoutWrapper from "../app/components/LayoutWrapper";
 
 export const metadata: Metadata = {
-  title: "EY Agentic AI",
-  description: "Explore the world of Agentic AI",
+  title: "MedBuddy AI",
+  description: "Explore the world of MedBuddy AI",
   icons: {
-    icon: "/Ai_home.png",
+    icon: "/AI_meta.png",
   },
 };
 
@@ -17,7 +18,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {children}
+         <LayoutWrapper>
+          {children}
+        </LayoutWrapper>
       </body>
     </html>
   );
