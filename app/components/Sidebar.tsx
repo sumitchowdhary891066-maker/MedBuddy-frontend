@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FaHeadset, FaCog, FaBars, FaTimes } from "react-icons/fa";
+import { FaHeadset, FaCog } from "react-icons/fa";
 import { navBarDetails } from "../Data/NavBarDetails";
 import Image from "next/image";
 

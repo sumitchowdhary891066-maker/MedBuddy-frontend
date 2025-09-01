@@ -31,7 +31,7 @@ const SideBarLayout = ({ children }: { children: React.ReactNode }) => {
           <div className="relative w-64 bg-white shadow-lg h-full z-50 pt-16">
             <button
               onClick={() => setSidebarOpen(false)}
-              className="absolute top-4 right-4 text-gray-700 text-2xl z-50"
+              className="absolute top-4 right-4 text-gray-700 text-2xl z-50 cursor-pointer"
               aria-label="Close Sidebar"
             >
               &times;
@@ -59,7 +59,7 @@ const SideBarLayout = ({ children }: { children: React.ReactNode }) => {
               aria-label="Open Sidebar"
             >
               <svg
-                className="w-6 h-6"
+                className="w-6 h-6 cursor-pointer"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
