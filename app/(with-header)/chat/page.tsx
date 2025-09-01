@@ -30,7 +30,20 @@ export default function ChatApp() {
   const [email, setEmail] = useState<string>("");
   const [sending, setSending] = useState<boolean>(false);
   const [success, setSuccess] = useState<boolean>(false);
-
+  const [sessionId, setSessionId] = useState<string | null>("");
+  const [sessionClosed, setSessionClosed] = useState<boolean>(false);
+  const [sessionMsg, setSessionMsg] = useState<string | null>("");
+  const [sessionMsgPopup, setSessionMsgPopup] = useState<boolean>(false);
+  const [createSessionLoader, setCreateSessionLoader] =
+    useState<boolean>(false);
+  const [closeSessionLoader, setCloseSessionLoader] = useState<boolean>(false);
+  const [patientSessionClosePopup, setPatientSessionClosePopup] =
+    useState<boolean>(false);
+  const [sessionPopup, setSessionPopup] = useState<boolean>(true);
+  const[ TypingLoader,setTypeLoader] = useState<boolean>(false)
+  const [step, setStep] = useState<"summary" | "approve" | "email" | "success">(
+    "summary"
+  );
   const workRef = useRef<{
     audioCtx: AudioContext | null;
     source: MediaStreamAudioSourceNode | null;
@@ -55,21 +68,23 @@ export default function ChatApp() {
 
   // Fetch messages + setup WS
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/messages`)
-      .then((r) => r.json())
-      .then(setMessages)
-      .catch(console.error);
-
+    if (!sessionId) return;
     const chatWs = new WebSocket(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/chat`
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/ws/chat/${sessionId}`
     );
+    setSessionPopup(false);
     chatWs.onmessage = (evt) => {
       const data = JSON.parse(evt.data);
+
       if (data.type === "final_message") {
         setMessages((prev) => {
           if (prev.some((m) => m.id === data.id)) return prev;
           return [...prev, data];
         });
+      }
+
+      if (data.type === "session_closed") {
+        setPatientSessionClosePopup(true);
       }
     };
     chatWsRef.current = chatWs;
@@ -80,8 +95,52 @@ export default function ChatApp() {
       } catch {}
       stopMic();
     };
-  }, []);
+  }, [sessionId]);
 
+  async function closeSession() {
+    if (!sessionId) return alert("No active session to close.");
+    setCloseSessionLoader(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/close_session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Failed to close session");
+        return;
+      }
+      // Reset frontend state
+      setMessages([]);
+      setInput("");
+      setInterim("");
+      setSessionClosed(true);
+      // setSessionPopup(true) Hold for Summary genration
+
+      // Close WebSockets
+      try {
+        chatWsRef.current?.close();
+      } catch {}
+      try {
+        audioWsRef.current?.close();
+      } catch {}
+      stopMic();
+
+      if (res.ok) {
+        setSessionMsg("Session closed successfully");
+        setSessionMsgPopup(true);
+         setCloseSessionLoader(false);
+      }
+    } catch (err) {
+      console.error("Close session error:", err);
+      alert("Failed to close session");
+    }
+  }
+  console.log("message", messages);
+  console.log("session id", sessionId);
+  console.log("message", messages);
   // AUDIO WS
   useEffect(() => {
     if (!listening) return;
@@ -176,25 +235,39 @@ export default function ChatApp() {
 
   async function sendMessage() {
     if (!input.trim()) return;
-
-    if (role === "patient") {
-      const newMsg = { id: Date.now(), role, text: input };
-      await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newMsg),
-      });
-    } else if (role === "doctor") {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role, text: input }),
-      });
-      await res.json();
+    if (!sessionId) {
+      alert("Session not initialized yet. Wait for connection.");
+      return;
     }
+    try {
+      if (role === "patient") {
+        const newMsg = { role, text: input, session_id: sessionId };
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newMsg),
+        });
+        //  if(res.ok){
+        // setTypeLoader(false);
+        // }
+      } else if (role === "doctor") {
+         setTypeLoader(true);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/send`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role, text: input, session_id: sessionId }),
+        });
+        await res.json();
+        if(res.ok){
+        setTypeLoader(false);
+        }
+      }
 
-    setInput("");
-    setInterim("");
+      setInput("");
+      setInterim("");
+    } catch (err) {
+      console.error("Send exception:", err);
+    }
   }
 
   // Utils
@@ -241,17 +314,25 @@ export default function ChatApp() {
 
   // ---- SUMMARY FLOW ----
   async function handleGenerateSummary() {
+    setSessionMsgPopup(false);
     setShowSummaryModal(true);
     setLoadingSummary(true);
     try {
+      const req = {
+        session_id: sessionId,
+      };
+
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/generate-summary`
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/summarize_session`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(req),
+        }
       );
       const data = await res.json();
-      setSummary(
-        data.summary ||
-          "Patient John Doe consulted for chest pain.\n\nDiagnosis: Possible gastritis, ECG normal.\nPrescription: Antacids, dietary changes, follow-up in 2 weeks."
-      );
+      console.log("/summarize_session data ", data);
+      setSummary(data.summary);
     } catch {
       setSummary("Failed to fetch summary.");
     } finally {
@@ -260,11 +341,70 @@ export default function ChatApp() {
   }
 
   async function handleApprove() {
-    alert("Waiting for API's")
-    // setApproving(true);
-    // setTimeout(() => {
-    //   setApproving(false);
-    // }, 1500);
+    // alert("Waiting for API's");
+    setApproving(true);
+    setTimeout(() => {
+      setApproving(false);
+    }, 1500);
+  }
+
+  async function handleCreateSession() {
+    setCreateSessionLoader(true);
+
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/create_session`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ doctor_id: 1, patient_id: 2 }),
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        console.log(data, "ressssssss");
+        // setSessionPopup(false); after the websocket is connected
+        setCreateSessionLoader(false);
+        setSessionId(data.session_id);
+        // setTimeout(() => {
+        //   setShowSummaryModal(false);
+        //   setSuccess(false);
+        //   setEmail("");
+        // }, 2000);
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+  async function handleGetActiveSessionId() {
+    setCreateSessionLoader(true);
+
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/get_active_session/${1}/${2}`,
+        {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+      if (!res.ok) {
+        // API returned an error (404, 500, etc.)
+        const errorData = await res.json().catch(() => ({}));
+        alert(errorData.detail);
+        throw new Error(
+          errorData.detail || `Request failed with status ${res.status}`
+        );
+      }
+      const data = await res.json();
+      console.log("✅ Active session found:", data);
+
+      // Example: save sessionId in state so websocket can use it
+      if (data.session_id) {
+        setSessionId(data.session_id);
+      }
+    } finally {
+      setCreateSessionLoader(false); // Always stop loader
+    }
   }
 
   async function handleSendEmail() {
@@ -272,49 +412,121 @@ export default function ChatApp() {
     setSending(true);
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/send-email`,
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/send-summary-emails`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, summary }),
+          body: JSON.stringify({
+            conversation_id: sessionId,
+            patient_email: email,
+            patient_summary: summary,
+          }),
         }
       );
       if (res.ok) {
         setSuccess(true);
+        setStep("success");
         setTimeout(() => {
           setShowSummaryModal(false);
           setSuccess(false);
           setEmail("");
-        }, 2000);
+          setStep("summary");
+          setSessionPopup(true);
+        }, 3000);
       }
     } finally {
       setSending(false);
     }
   }
 
+  const TypingIndicator = ({ sender }: { sender: string }) => {
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
-      <div className="flex justify-end gap-3 p-3 bg-gray-100 border-b text-sm">
-        <button
-          onClick={handleGenerateSummary}
-          className="px-3 py-1 rounded-lg bg-blue-500 text-white text-xs hover:bg-blue-600"
-        >
-          Generate Summary
-        </button>
-        <button
-          onClick={() => setAutoSimplify(!autoSimplify)}
-          className={`px-3 py-1 rounded-lg text-xs transition ${
-            autoSimplify
-              ? "bg-green-500 text-white hover:bg-green-600"
-              : "bg-gray-300 text-gray-800 hover:bg-gray-400"
-          }`}
-        >
-          {autoSimplify ? "Disable Simplify" : "Enable Simplify"}
-        </button>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+      className="flex items-start gap-2 justify-start"
+    >
+      <Image
+        src={avatarMap[sender as "doctor" | "patient"]}
+        alt={`${sender} avatar`}
+        width={10}
+        height={10}
+        unoptimized
+        className="w-8 h-8 rounded-full"
+      />
+
+      <div className="bg-gray-200 px-3 py-2 rounded-2xl text-gray-600 text-sm flex gap-1">
+        <motion.span
+          className="w-2 h-2 bg-gray-500 rounded-full"
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{ repeat: Infinity, duration: 1, delay: 0 }}
+        />
+        <motion.span
+          className="w-2 h-2 bg-gray-500 rounded-full"
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{ repeat: Infinity, duration: 1, delay: 0.2 }}
+        />
+        <motion.span
+          className="w-2 h-2 bg-gray-500 rounded-full"
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{ repeat: Infinity, duration: 1, delay: 0.4 }}
+        />
+      </div>
+    </motion.div>
+  );
+};
+
+
+  return (
+    <div className="flex flex-col bg-gray-50" style={{ height: "100%" }}>
+      <div
+        className={` ${
+          role === "doctor"
+            ? "flex justify-end gap-3 p-3 bg-gray-100 border-b text-sm"
+            : "border-b"
+        }`}
+      >
+        {/* addon feature not required in POC */}
+
+        {role === "patient" ? (
+          <></>
+        ) : (
+          // <button
+          //   onClick={() => setAutoSimplify(!autoSimplify)}
+          //   className={`px-3 py-1 rounded-lg text-xs transition ${
+          //     autoSimplify
+          //       ? "bg-green-500 text-white hover:bg-green-600"
+          //       : "bg-gray-300 text-gray-800 hover:bg-gray-400"
+          //   }`}
+          // >
+          //   {autoSimplify ? "Disable Simplify" : "Enable Simplify"}
+          // </button>
+          <></>
+        )}
+        {role === "doctor" ? (
+          <button
+            onClick={closeSession}
+            disabled={approving} // disable button while approving
+            className=" py-1 px-3 rounded-lg bg-red-500 hover:bg-red-600 cursor-pointer text-white flex items-center justify-center gap-2"
+          >
+            {closeSessionLoader ? (
+              <>
+                <Loader2 className="animate-spin w-5 h-5 text-white" />
+                Closing Session...
+              </>
+            ) : (
+              "Close Session"
+            )}
+          </button>
+        ) : (
+          <></>
+        )}
       </div>
 
       {/* CHAT ROOM */}
-      <div className="flex-1 max-h-[70%] overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <AnimatePresence>
           {messages.map((msg, index) => {
             const isSelf = msg.role === role;
@@ -371,11 +583,48 @@ export default function ChatApp() {
               </motion.div>
             );
           })}
+            {TypingLoader && <TypingIndicator sender={role === "doctor" ? "patient" : "doctor"} />}
         </AnimatePresence>
 
         <div ref={messagesEndRef} />
       </div>
       {/* ====== MODAL ====== */}
+      <AnimatePresence>
+        {sessionMsgPopup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-opacity-40 flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.8 }}
+              className="relative bg-white p-8 rounded-2xl shadow-xl w-[450px] text-center"
+            >
+              {/* Content */}
+              <div className="flex flex-col items-center space-y-4">
+                <p className="text-lg font-medium text-green-600">
+                  {sessionMsg}
+                </p>
+                <button
+                  onClick={handleGenerateSummary}
+                  disabled={sending}
+                  className="w-full py-3 rounded-lg bg-blue-500 hover:bg-blue-600 text-white flex justify-center items-center text-base font-medium"
+                >
+                  {loadingSummary ? (
+                    <Loader2 className="animate-spin w-5 h-5" />
+                  ) : (
+                    "Generate Summary"
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* generate summary -> enter email -> send email-> return to start conversation */}
       <AnimatePresence>
         {showSummaryModal && (
           <motion.div
@@ -390,47 +639,42 @@ export default function ChatApp() {
               exit={{ scale: 0.8 }}
               className="relative bg-white p-6 rounded-2xl shadow-lg w-96"
             >
-             
-              <h2 className="text-lg font-semibold mb-3">Generated Summary</h2>
-            
-             <button
-           
-                onClick={() => setShowSummaryModal(false)}
+               {step !== "success" && step !== "email" && (<h2 className="text-lg font-semibold mb-3">Generated Summary</h2>)}
+              <button
+                onClick={() => {
+                  setShowSummaryModal(false);
+                  setSessionPopup(true);
+                }}
                 className="absolute top-3 right-3 text-gray-500 cursor-pointer hover:text-gray-600"
               >
                 ✕
-              </button>  {loadingSummary ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="animate-spin w-6 h-6 text-blue-500" />
-                </div>
-              ) : (
-                <p className="text-sm text-gray-700 mb-4">
-                  {!loadingSummary && (
+              </button>
+
+              {/* STEP 1: Summary */}
+              {step === "summary" && (
+                <>
+                  {loadingSummary ? (
+                    <div className="flex items-center justify-center py-6">
+                      <Loader2 className="animate-spin w-6 h-6 text-blue-500" />
+                    </div>
+                  ) : (
                     <textarea
                       value={summary}
                       onChange={(e) => setSummary(e.target.value)}
                       className="w-full p-2 border rounded-lg text-sm h-40 resize-none focus:outline-none focus:ring focus:ring-blue-300 mb-4"
                     />
                   )}
-                </p>
+                  <button
+                    onClick={() => setStep("email")}
+                    className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white"
+                  >
+                    Approve
+                  </button>
+                </>
               )}
 
-              {!approving && !email && !success && (
-                <button
-                  onClick={handleApprove}
-                  className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white"
-                >
-                  {approving ? "Approving..." : "Approve"}
-                </button>
-              )}
-
-              {approving && (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="animate-spin w-6 h-6 text-green-500" />
-                </div>
-              )}
-
-              {!approving && !success && email !== "" && (
+              {/* STEP 2: Email Input */}
+              {step === "email" && (
                 <div className="space-y-2">
                   <input
                     type="email"
@@ -442,7 +686,7 @@ export default function ChatApp() {
                   <button
                     onClick={handleSendEmail}
                     disabled={sending}
-                    className="w-full py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white flex justify-center items-center"
+                    className="w-full py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white flex justify-center items-center gap-2"
                   >
                     {sending ? (
                       <Loader2 className="animate-spin w-5 h-5" />
@@ -453,12 +697,123 @@ export default function ChatApp() {
                 </div>
               )}
 
-              {success && (
+              {/* STEP 3: Success */}
+              {step === "success" && (
                 <div className="flex flex-col items-center justify-center py-4 text-green-600">
                   <CheckCircle className="w-10 h-10 mb-2" />
                   <p>Email sent to {email}</p>
                 </div>
               )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* create session -> for doctor -> and patient-> connect on same room */}
+      <AnimatePresence>
+        {sessionPopup && role === "doctor" ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0  bg-opacity-40 flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.8 }}
+              className="relative bg-white p-6 rounded-2xl shadow-lg w-96"
+            >
+              {/* STEP 1: Summary */}
+              {sessionPopup && (
+                <button
+                  onClick={handleCreateSession}
+                  disabled={approving} // disable button while approving
+                  className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white flex items-center justify-center gap-2"
+                >
+                  {createSessionLoader ? (
+                    <>
+                      <Loader2 className="animate-spin w-5 h-5 text-white" />
+                      Start Session...
+                    </>
+                  ) : (
+                    " Start Session"
+                  )}
+                </button>
+              )}
+            </motion.div>
+          </motion.div>
+        ) : (
+          sessionPopup &&
+          role === "patient" &&
+          !patientSessionClosePopup && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0  bg-opacity-40 flex items-center justify-center z-50"
+            >
+              <motion.div
+                initial={{ scale: 0.8 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0.8 }}
+                className="relative bg-white p-6 rounded-2xl shadow-lg w-96"
+              >
+                {/* STEP 1: Summary */}
+                {sessionPopup && (
+                  <button
+                    onClick={handleGetActiveSessionId}
+                    disabled={approving} // disable button while approving
+                    className="w-full py-2 rounded-lg bg-green-500 hover:bg-green-600 text-white flex items-center justify-center gap-2"
+                  >
+                    {createSessionLoader ? (
+                      <>
+                        <Loader2 className="animate-spin w-5 h-5 text-white" />
+                        Start Session...
+                      </>
+                    ) : (
+                      " Start Session"
+                    )}
+                  </button>
+                )}
+              </motion.div>
+            </motion.div>
+          )
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {patientSessionClosePopup && role === "patient" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-opacity-40 flex items-center justify-center z-50"
+          >
+            <motion.div
+              initial={{ scale: 0.8 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.8 }}
+              className="bg-white p-6 rounded-2xl shadow-lg w-80 text-center"
+            >
+              <h2 className="text-lg font-semibold text-red-600">
+                Session Closed
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Your session was closed by the doctor.
+              </p>
+              <button
+                onClick={() => {
+                  setSessionPopup(true);
+                  setPatientSessionClosePopup(false);
+                  setMessages([]);
+                  setInput("");
+                  setInterim("");
+                }}
+                className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+              >
+                Okay
+              </button>
             </motion.div>
           </motion.div>
         )}
