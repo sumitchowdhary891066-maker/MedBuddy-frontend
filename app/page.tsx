@@ -1,7 +1,6 @@
-// app/page.tsx
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  redirect('/login');
-  return null; 
+  redirect("/login");
+  return null;
 }

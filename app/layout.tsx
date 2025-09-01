@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "MedBuddy AI",
   description: "Explore the world of MedBuddy AI",
   icons: {
-    icon: "/AI_meta.png",
+    icon: "/AI_logo.png",
   },
 };
 
