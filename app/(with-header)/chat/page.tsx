@@ -14,7 +14,7 @@ interface Message {
 export default function ChatApp() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>("");
-  const [autoSimplify, setAutoSimplify] = useState<boolean>(true);
+  // const [autoSimplify, setAutoSimplify] = useState<boolean>(true);
   const [listening, setListening] = useState<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const [interim, setInterim] = useState("");
@@ -29,9 +29,7 @@ export default function ChatApp() {
   const [approving, setApproving] = useState<boolean>(false);
   const [email, setEmail] = useState<string>("");
   const [sending, setSending] = useState<boolean>(false);
-  const [success, setSuccess] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string | null>("");
-  const [sessionClosed, setSessionClosed] = useState<boolean>(false);
   const [sessionMsg, setSessionMsg] = useState<string | null>("");
   const [sessionMsgPopup, setSessionMsgPopup] = useState<boolean>(false);
   const [createSessionLoader, setCreateSessionLoader] =
@@ -100,6 +98,7 @@ export default function ChatApp() {
   async function closeSession() {
     if (!sessionId) return alert("No active session to close.");
     setCloseSessionLoader(true);
+    setApproving(true)
     try {
       const res = await fetch("http://127.0.0.1:8000/close_session", {
         method: "POST",
@@ -116,7 +115,6 @@ export default function ChatApp() {
       setMessages([]);
       setInput("");
       setInterim("");
-      setSessionClosed(true);
       // setSessionPopup(true) Hold for Summary genration
 
       // Close WebSockets
@@ -132,6 +130,7 @@ export default function ChatApp() {
         setSessionMsg("Session closed successfully");
         setSessionMsgPopup(true);
          setCloseSessionLoader(false);
+         setApproving(false)
       }
     } catch (err) {
       console.error("Close session error:", err);
@@ -247,6 +246,7 @@ export default function ChatApp() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(newMsg),
         });
+        await res.json();
         //  if(res.ok){
         // setTypeLoader(false);
         // }
@@ -340,14 +340,6 @@ export default function ChatApp() {
     }
   }
 
-  async function handleApprove() {
-    // alert("Waiting for API's");
-    setApproving(true);
-    setTimeout(() => {
-      setApproving(false);
-    }, 1500);
-  }
-
   async function handleCreateSession() {
     setCreateSessionLoader(true);
 
@@ -424,11 +416,9 @@ export default function ChatApp() {
         }
       );
       if (res.ok) {
-        setSuccess(true);
         setStep("success");
         setTimeout(() => {
           setShowSummaryModal(false);
-          setSuccess(false);
           setEmail("");
           setStep("summary");
           setSessionPopup(true);
@@ -858,9 +848,9 @@ export default function ChatApp() {
           </button>
         </div>
 
-        <div className="mt-2 text-xs text-gray-500">
+        {/* <div className="mt-2 text-xs text-gray-500">
           Auto-simplify: {autoSimplify ? "Enabled" : "Disabled"}
-        </div>
+        </div> */}
       </div>
     </div>
   );
