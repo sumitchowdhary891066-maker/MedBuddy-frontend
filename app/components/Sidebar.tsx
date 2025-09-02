@@ -1,17 +1,16 @@
 "use client";
- 
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FaHeadset, FaCog, FaBars, FaTimes } from "react-icons/fa";
+import { FaHeadset, FaCog } from "react-icons/fa";
 import { navBarDetails } from "../Data/NavBarDetails";
 import Image from "next/image";
- 
+
 interface SidebarProps {
   className?: string;
   setSidebarOpen?: (open: boolean) => void;
 }
- 
+
 interface SubOption {
   id: number;
   title: string;
@@ -19,7 +18,7 @@ interface SubOption {
   navigationUrl: string;
   newWindow?: boolean;
 }
- 
+
 interface NavOption {
   id: number;
   title: string;
@@ -28,50 +27,54 @@ interface NavOption {
   usertype: string[];
   subOptions?: SubOption[];
 }
- 
+
 const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
   const pathname = usePathname();
   const router = useRouter();
   const [user_type, setUserType] = useState<string | null>(null);
   const [expandedMenu, setExpandedMenu] = useState<number | null>(null);
- 
+
   useEffect(() => {
     const saved = sessionStorage.getItem("user_type");
     if (saved) setUserType(saved);
- 
+
     const handleUserTypeChange = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
       setUserType(customEvent.detail);
     };
- 
+
     window.addEventListener("userTypeChanged", handleUserTypeChange);
     return () => {
       window.removeEventListener("userTypeChanged", handleUserTypeChange);
     };
   }, []);
- 
+
   const toggleSubMenu = (id: number) => {
     setExpandedMenu((prev) => (prev === id ? null : id));
   };
- 
+
   const handleSubMenuClick = (url: string) => {
     router.push(url);
     setSidebarOpen?.(false);
   };
- 
+
   return (
     <div
-      className={`flex flex-col bg-white h-full w-64 z-40 overflow-y-auto ${className || ""}`}
+      className={`flex flex-col bg-white h-full w-64 z-40 overflow-y-auto ${
+        className || ""
+      }`}
     >
       <div className="p-8 flex-grow">
         <ul className="space-y-4">
           {user_type &&
             navBarDetails
-              .filter((option: NavOption) => option.usertype.includes(user_type))
+              .filter((option: NavOption) =>
+                option.usertype.includes(user_type)
+              )
               .map((option: NavOption) => {
                 const isActive = pathname === option.navigationUrl;
                 const isExpanded = expandedMenu === option.id;
- 
+
                 return (
                   <li key={option.id} className="flex flex-col">
                     {/* Main Option */}
@@ -133,7 +136,7 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
               })}
         </ul>
       </div>
- 
+
       {/* Support and Settings */}
       <div className="p-8 mt-auto mb-28">
         <div
@@ -148,7 +151,11 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
                 : "flex items-center px-2"
             }`}
           >
-            <Link href="/support" className="flex items-center" onClick={() => setSidebarOpen?.(false)}>
+            <Link
+              href="/support"
+              className="flex items-center"
+              onClick={() => setSidebarOpen?.(false)}
+            >
               <FaHeadset className="mr-2" />
               Support
             </Link>
@@ -160,7 +167,11 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
                 : "flex items-center px-2"
             }`}
           >
-            <Link href="/settings" className="flex items-center" onClick={() => setSidebarOpen?.(false)}>
+            <Link
+              href="/settings"
+              className="flex items-center"
+              onClick={() => setSidebarOpen?.(false)}
+            >
               <FaCog className="mr-2" />
               Settings
             </Link>
@@ -170,5 +181,5 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
     </div>
   );
 };
- 
+
 export default Sidebar;
