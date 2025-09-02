@@ -56,6 +56,15 @@ export const navBarDetails = [
   description: "Change logo and other admin settings.",
   homePageIcon: "/Images/sidebar/settings.svg",
 },
+{
+    id: 8,
+    usertype: ["admin", "doctor", "patient"],
+    iconLink: "/Images/sidebar/page.svg",
+    title: "History",
+    navigationUrl: "/history",
+    description: "Chat History.",
+    homePageIcon: "/Images/sidebar/settings.svg",
+  },
 
   // {
   //   id: 12,
