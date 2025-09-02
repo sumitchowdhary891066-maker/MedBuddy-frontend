@@ -53,11 +53,6 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
     setExpandedMenu((prev) => (prev === id ? null : id));
   };
 
-  const handleSubMenuClick = (url: string) => {
-    router.push(url);
-    setSidebarOpen?.(false);
-  };
-
   return (
     <div
       className={`flex flex-col bg-white h-full w-64 z-40 overflow-y-auto ${
@@ -73,7 +68,6 @@ const Sidebar: React.FC<SidebarProps> = ({ className, setSidebarOpen }) => {
               )
               .map((option: NavOption) => {
                 const isActive = pathname === option.navigationUrl;
-                const isExpanded = expandedMenu === option.id;
 
                 return (
                   <li key={option.id} className="flex flex-col">

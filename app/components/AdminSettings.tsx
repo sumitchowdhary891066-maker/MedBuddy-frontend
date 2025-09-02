@@ -25,7 +25,7 @@ const AdminSettings = () => {
   const handleSave = async () => {
     try {
       let finalLogo = logo.trim();
-      let finalName = companyName.trim() || FALLBACK_NAME;
+      const finalName = companyName.trim() || FALLBACK_NAME;
 
       // Clean up logo path
       if (finalLogo.includes("\\") || finalLogo.includes("/")) {
